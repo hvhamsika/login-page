@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Monitor Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .dashboard {
+            display: none;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .role-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .role-admin {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .role-staff {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .logout-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+        }
+
+        .stat-card.cpu::before {
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-card.ram::before {
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .stat-card.disk::before {
+            background: linear-gradient(90deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .stat-card.network::before {
+            background: linear-gradient(90deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .stat-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.5s ease, background 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .progress-fill.cpu {
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .progress-fill.ram {
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .progress-fill.disk {
+            background: linear-gradient(90deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .progress-fill.network {
+            background: linear-gradient(90deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .progress-fill.warning {
+            background: linear-gradient(90deg, #f5af19 0%, #f12711 100%);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .alert.warning {
+            background: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+        }
+
+        .alert.danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .alert.success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .request-queue {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .request-item {
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .request-item.pending {
+            background: rgba(79, 172, 254, 0.3);
+        }
+
+        .request-item.delayed {
+            background: rgba(245, 175, 25, 0.3);
+            animation: pulse 1s infinite;
+        }
+
+        .request-item.completed {
+            background: rgba(67, 233, 123, 0.3);
+        }
+
+        .log-panel {
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .log-entry {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .log-entry.info {
+            background: rgba(79, 172, 254, 0.3);
+        }
+
+        .log-entry.warning {
+            background: rgba(245, 175, 25, 0.3);
+        }
+
+        .log-entry.error {
+            background: rgba(235, 51, 73, 0.3);
+        }
+
+        .log-entry.success {
+            background: rgba(67, 233, 123, 0.3);
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .setting-item label {
+            font-weight: 600;
+        }
+
+        .setting-item input {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .chart-container {
+            height: 250px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart {
+            display: flex;
+            align-items: flex-end;
+            height: 100%;
+            gap: 10px;
+        }
+
+        .bar {
+            flex: 1;
+            background: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 5px 5px 0 0;
+            transition: height 0.5s ease;
+            position: relative;
+            min-height: 10px;
+        }
+
+        .bar:hover {
+            opacity: 0.8;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 20px;
+            border-radius: 15px;
+            min-width: 300px;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .server-status {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-online {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .status-overload {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container" id="loginContainer">
+        <div class="login-box">
+            <h2>🖥️ Server Monitor Pro</h2>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Enter username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Enter password">
+            </div>
+            <div class="input-group">
+                <label>Role</label>
+                <select id="role">
+                    <option value="admin">Admin</option>
+                    <option value="staff">Staff</option>
+                </select>
+            </div>
+            <button class="btn" onclick="login()">Login</button>
+        </div>
+    </div>
+
+    <div class="dashboard" id="dashboard">
+        <div class="header">
+            <div>
+                <h1>Server Monitor Dashboard</h1>
+                <span class="server-status status-online" id="serverStatus">● ONLINE</span>
+            </div>
+            <div class="user-info">
+                <span id="userDisplay"></span>
+                <span class="role-badge" id="roleBadge"></span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card cpu">
+                <div class="stat-header">
+                    <span class="stat-title">CPU Usage</span>
+                </div>
+                <div class="stat-value" id="cpuValue">0%</div>
+                <div class="progress-bar">
+                    <div class="progress-fill cpu" id="cpuProgress"></div>
+                </div>
+                <small id="cpuStatus">Normal</small>
+            </div>
+
+            <div class="stat-card ram">
+                <div class="stat-header">
+                    <span class="stat-title">RAM Usage</span>
+                </div>
+                <div class="stat-value" id="ramValue">0%</div>
+                <div class="progress-bar">
+                    <div class="progress-fill ram" id="ramProgress"></div>
+                </div>
+                <small id="ramStatus">Normal</small>
+            </div>
+
+            <div class="stat-card disk">
+                <div class="stat-header">
+                    <span class="stat-title">Disk Space</span>
+                </div>
+                <div class="stat-value" id="diskValue">0%</div>
+                <div class="progress-bar">
+                    <div class="progress-fill disk" id="diskProgress"></div>
+                </div>
+                <small id="diskStatus">Normal</small>
+            </div>
+
+            <div class="stat-card network">
+                <div class="stat-header">
+                    <span class="stat-title">Network</span>
+                </div>
+                <div class="stat-value" id="networkValue">0 MB/s</div>
+                <div class="progress-bar">
+                    <div class="progress-fill network" id="networkProgress"></div>
+                </div>
+                <small id="networkStatus">Normal</small>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">🚨 Alerts & Notifications</div>
+            <div id="alertsContainer"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📋 Request Queue (Active: <span id="activeRequests">0</span>)</div>
+            <div class="request-queue" id="requestQueue"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📊 Analytics</div>
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('daily')">Daily</button>
+                <button class="tab" onclick="switchTab('weekly')">Weekly</button>
+                <button class="tab" onclick="switchTab('monthly')">Monthly</button>
+            </div>
+            <div class="chart-container">
+                <div class="chart" id="analyticsChart"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">📝 System Logs</div>
+            <div class="log-panel" id="logPanel"></div>
+        </div>
+
+        <div class="section" id="settingsSection" style="display: none;">
+            <div class="section-title">⚙️ Threshold Settings (Admin Only)</div>
+            <div class="settings-grid">
+                <div class="setting-item">
+                    <label>CPU Threshold (%)</label>
+                    <input type="number" id="cpuThreshold" value="80" min="0" max="100">
+                </div>
+                <div class="setting-item">
+                    <label>RAM Threshold (%)</label>
+                    <input type="number" id="ramThreshold" value="80" min="0" max="100">
+                </div>
+                <div class="setting-item">
+                    <label>Max Requests</label>
+                    <input type="number" id="maxRequests" value="100" min="1">
+                </div>
+                <div class="setting-item">
+                    <label>Disk Threshold (%)</label>
+                    <input type="number" id="diskThreshold" value="90" min="0" max="100">
+                </div>
+            </div>
+            <button class="btn" onclick="saveSettings()" style="margin-top: 20px; max-width: 200px;">Save Settings</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentRole = null;
+        let serverData = {
+            cpu: 0,
+            ram: 0,
+            disk: 45,
+            network: 0,
+            requests: []
+        };
+        let thresholds = {
+            cpu: 80,
+            ram: 80,
+            disk: 90,
+            maxRequests: 100
+        };
+        let logs = [];
+        let requestIdCounter = 0;
+        let currentChartType = 'daily';
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+
+            if (username && password) {
+                currentUser = username;
+                currentRole = role;
+                document.getElementById('loginContainer').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('userDisplay').textContent = username;
+                document.getElementById('roleBadge').textContent = role.toUpperCase();
+                document.getElementById('roleBadge').className = 'role-badge role-' + role;
+
+                if (role === 'admin') {
+                    document.getElementById('settingsSection').style.display = 'block';
+                }
+
+                addLog('User logged in: ' + username, 'success');
+                startMonitoring();
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            currentRole = null;
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('loginContainer').style.display = 'flex';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            stopMonitoring();
+        }
+
+        function startMonitoring() {
+            updateStats();
+            generateRequests();
+            updateChart();
+            setInterval(updateStats, 2000);
+            setInterval(generateRequests, 3000);
+        }
+
+        function stopMonitoring() {
+            // Intervals will continue but dashboard won't be visible
+        }
+
+        function updateStats() {
+            // Simulate CPU
+            serverData.cpu = Math.min(100, Math.max(0, serverData.cpu + (Math.random() - 0.5) * 15));
+            document.getElementById('cpuValue').textContent = Math.round(serverData.cpu) + '%';
+            document.getElementById('cpuProgress').style.width = serverData.cpu + '%';
+            
+            // Simulate RAM
+            serverData.ram = Math.min(100, Math.max(0, serverData.ram + (Math.random() - 0.5) * 12));
+            document.getElementById('ramValue').textContent = Math.round(serverData.ram) + '%';
+            document.getElementById('ramProgress').style.width = serverData.ram + '%';
+
+            // Disk stays relatively stable
+            serverData.disk += (Math.random() - 0.5) * 0.5;
+            serverData.disk = Math.min(100, Math.max(0, serverData.disk));
+            document.getElementById('diskValue').textContent = Math.round(serverData.disk) + '%';
+            document.getElementById('diskProgress').style.width = serverData.disk + '%';
+
+            // Network
+            serverData.network = Math.max(0, Math.random() * 150);
+            document.getElementById('networkValue').textContent = serverData.network.toFixed(1) + ' MB/s';
+            document.getElementById('networkProgress').style.width = (serverData.network / 150 * 100) + '%';
+
+            checkThresholds();
+            updateRequestQueue();
+        }
+
+        function checkThresholds() {
+            const alerts = document.getElementById('alertsContainer');
+            alerts.innerHTML = '';
+
+            if (serverData.cpu > thresholds.cpu) {
+                document.getElementById('cpuProgress').classList.add('warning');
+                document.getElementById('cpuStatus').textContent = '⚠️ High CPU Usage!';
+                showAlert('CPU usage critical: ' + Math.round(serverData.cpu) + '%', 'danger');
+                addLog('CPU threshold exceeded: ' + Math.round(serverData.cpu) + '%', 'error');
+                document.getElementById('serverStatus').className = 'server-status status-overload';
+                document.getElementById('serverStatus').textContent = '● OVERLOAD';
+                
+                // Auto recovery
+                setTimeout(() => {
+                    serverData.cpu = Math.random() * 50;
+                    addLog('Auto recovery initiated - CPU normalized', 'success');
+                    showNotification('System recovered from CPU overload', 'success');
+                }, 5000);
+            } else {
+                document.getElementById('cpuProgress').classList.remove('warning');
+                document.getElementById('cpuStatus').textContent = 'Normal';
+            }
+
+            if (serverData.ram > thresholds.ram) {
+                document.getElementById('ramProgress').classList.add('warning');
+                document.getElementById('ramStatus').textContent = '⚠️ High RAM Usage!';
+                showAlert('RAM usage critical: ' + Math.round(serverData.ram) + '%', 'warning');
+                addLog('RAM threshold exceeded: ' + Math.round(serverData.ram) + '%', 'warning');
+            } else {
+                document.getElementById('ramProgress').classList.remove('warning');
+                document.getElementById('ramStatus').textContent = 'Normal';
+            }
+
+            if (serverData.disk > thresholds.disk) {
+                document.getElementById('diskProgress').classList.add('warning');
+                document.getElementById('diskStatus').textContent = '⚠️ Low Disk Space!';
+                showAlert('Disk space critical: ' + Math.round(serverData.disk) + '%', 'warning');
+            } else {
+                document.getElementById('diskProgress').classList.remove('warning');
+                document.getElementById('diskStatus').textContent = 'Normal';
+            }
+
+            if (serverData.requests.length > thresholds.maxRequests) {
+                showAlert('Request queue overload: ' + serverData.requests.length + ' requests', 'danger');
+                addLog('Request queue overload detected', 'error');
+                document.getElementById('serverStatus').className = 'server-status status-overload';
+                document.getElementById('serverStatus').textContent = '● OVERLOAD';
+            }
+
+            if (serverData.cpu < thresholds.cpu && serverData.requests.length < thresholds.maxRequests) {
+                document.getElementById('serverStatus').className = 'server-status status-online';
+                document.getElementById('serverStatus').textContent = '● ONLINE';
+            }
+        }
+
+        function showAlert(message, type) {
+            const alerts = document.getElementById('alertsContainer');
+            const alert = document.createElement('div');
+            alert.className = 'alert ' + type;
+            alert.innerHTML = '<strong>⚠️</strong> ' + message;
+            alerts.appendChild(alert);
+
+            if (alerts.children.length > 3) {
+                alerts.removeChild(alerts.firstChild);
+            }
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = 'notification alert ' + type;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        function generateRequests() {
+            if (Math.random() > 0.3) {
+                const request = {
+                    id: ++requestIdCounter,
+                    timestamp: new Date().toLocaleTimeString(),
+                    status: 'pending',
+                    delay: Math.random() * 5000
+                };
+                serverData.requests.push(request);
+
+                setTimeout(() => {
+                    request.status = request.delay > 3000 ? 'delayed' : 'completed';
+                    if (request.status === 'delayed') {
+                        addLog('Request #' + request.id + ' delayed', 'warning');
+                    }
+                    updateRequestQueue();
+
+                    setTimeout(() => {
+                        request.status = 'completed';
+                        updateRequestQueue();
+                        const idx = serverData.requests.indexOf(request);
+                        if (idx > -1) {
+                            setTimeout(() => {
+                                serverData.requests.splice(idx, 1);
+                                updateRequestQueue();
+                            }, 2000);
+                        }
+                    }, 2000);
+                }, request.delay);
+            }
+        }
+
+        function updateRequestQueue() {
+            const queue = document.getElementById('requestQueue');
+            const activeCount = serverData.requests.filter(r => r.status !== 'completed').length;
+            document.getElementById('activeRequests').textContent = activeCount;
+
+            queue.innerHTML = '';
+            serverData.requests.slice(-10).forEach(request => {
+                const item = document.createElement('div');
+                item.className = 'request-item ' + request.status;
+                item.innerHTML = `
+                    <span>Request #${request.id}</span>
+                    <span>${request.timestamp} - ${request.status.toUpperCase()}</span>
+                `;
+                queue.appendChild(item);
+            });
+        }
+
+        function addLog(message, type) {
+            const log = {
+                timestamp: new Date().toLocaleTimeString(),
+                message: message,
+                type: type
+            };
+            logs.unshift(log);
+            logs = logs.slice(0, 50);
+
+            const panel = document.getElementById('logPanel');
+            panel.innerHTML = '';
+            logs.forEach(log => {
+                const entry = document.createElement('div');
+                entry.className = 'log-entry ' + log.type;
+                entry.innerHTML = `<span>${log.message}</span><span>${log.timestamp}</span>`;
+                panel.appendChild(entry);
+            });
+        }
+
+        function saveSettings() {
+            thresholds.cpu = parseInt(document.getElementById('cpuThreshold').value);
+            thresholds.ram = parseInt(document.getElementById('ramThreshold').value);
+            thresholds.disk = parseInt(document.getElementById('diskThreshold').value);
+            thresholds.maxRequests = parseInt(document.getElementById('maxRequests').value);
+            
+            addLog('Settings updated by admin', 'success');
+            showNotification('Settings saved successfully!', 'success');
+        }
+
+        function switchTab(type) {
+            currentChartType = type;
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            updateChart();
+        }
+
+        function updateChart() {
+            const chart = document.getElementById('analyticsChart');
+            chart.innerHTML = '';
+            
+            const dataPoints = currentChartType === 'daily' ? 24 : 
+                             currentChartType === 'weekly' ? 7 : 30;
+            
+            for (let i = 0; i < dataPoints; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                const height = Math.random() * 100;
+                bar.style.height = height + '%';
+                chart.appendChild(bar);
+            }
+        }
+
+        // Initialize chart data animation
+        setInterval(() => {
+            if (document.getElementById('dashboard').style.display === 'block') {
+                updateChart();
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
